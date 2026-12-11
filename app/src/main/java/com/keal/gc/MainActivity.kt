@@ -118,7 +118,7 @@ fun CatalogueScreen(db: GcDatabase) {
             scope.launch {
                 try {
                     val csv = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        context.contentResolver.openInputStream(uri)?.use { stream -> CsvReader.decode(stream.readBytes()) }
                             ?: error("Android could not open this file.")
                     }
                     require(csv.isNotBlank()) { "The selected file is empty." }

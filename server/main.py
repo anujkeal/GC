@@ -1,6 +1,6 @@
 """GC product image matching API: upload jobs, progress, cache and staff approvals."""
 from __future__ import annotations
-import csv, hashlib, io, json, logging, os, uuid
+import csv, hashlib, io, json, logging, os, re, uuid
 from pathlib import Path
 from typing import Any
 
@@ -20,14 +20,14 @@ MEDIA_DIR.mkdir(parents=True,exist_ok=True)
 app.mount("/media",StaticFiles(directory=str(MEDIA_DIR)),name="media")
 
 ALIASES={
- "ean":{"ean","barcode","bar code","upc","gtin","ean code"},
- "article":{"article","article number","article no","artical","sku","item code","material"},
- "description":{"short text","description","product","product name","name","material description","item description"},
+ "ean":{"ean","ean no","barcode","barcode no","bar code","upc","gtin","ean code"},
+ "article":{"article","article code","article number","article no","artical","sku","item code","material"},
+ "description":{"article desc","article description","short text","description","product","product name","name","material description","item description"},
  "brand":{"brand","manufacturer","make"},
 }
 
 def _norm_header(value:Any)->str:
- return " ".join(str(value or "").strip().lower().replace("_"," ").split())
+ return " ".join(re.sub(r"[^a-z0-9]+"," ",str(value or "").lower()).split())
 
 def _map_headers(headers:list[Any])->dict[str,int]:
  result={}

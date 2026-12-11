@@ -12,6 +12,27 @@ data class CsvProduct(
 )
 
 object CsvReader {
+    fun decode(bytes: ByteArray): String {
+        if (bytes.size >= 2) {
+            when {
+                bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
+                    return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+                bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
+                    return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+            }
+        }
+        if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
+            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+        }
+
+        val sampleSize = minOf(bytes.size, 128)
+        val evenZeroes = (0 until sampleSize step 2).count { bytes[it] == 0.toByte() }
+        val oddZeroes = (1 until sampleSize step 2).count { bytes[it] == 0.toByte() }
+        if (oddZeroes >= 2 && oddZeroes > evenZeroes * 2) return String(bytes, Charsets.UTF_16LE)
+        if (evenZeroes >= 2 && evenZeroes > oddZeroes * 2) return String(bytes, Charsets.UTF_16BE)
+        return String(bytes, Charsets.UTF_8)
+    }
+
     private fun detectDelimiter(text: String): Char {
         val candidates = listOf(',', ';', '\t')
         val counts = candidates.associateWith { delimiter ->
